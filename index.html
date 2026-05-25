@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SkyPulse — Real-Time Weather Dashboard</title>
+  <meta name="description" content="A beautiful real-time weather dashboard showing current conditions, forecasts, and detailed meteorological data for any city worldwide." />
+  <meta name="author" content="SkyPulse Weather" />
+  <meta property="og:title" content="SkyPulse — Real-Time Weather Dashboard" />
+  <meta property="og:description" content="Real-time weather data, 5-day forecasts, and detailed weather analytics at your fingertips." />
+  <meta property="og:type" content="website" />
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <!-- Animated Background -->
+  <div class="bg-scene">
+    <div class="aurora aurora-1"></div>
+    <div class="aurora aurora-2"></div>
+    <div class="aurora aurora-3"></div>
+    <div class="particles" id="particles"></div>
+  </div>
+
+  <!-- App Container -->
+  <div class="app-container">
+
+    <!-- Header -->
+    <header class="header">
+      <div class="logo">
+        <div class="logo-icon">
+          <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="20" cy="20" r="20" fill="url(#logoGrad)"/>
+            <path d="M20 10 C14 10 10 14.5 10 19 C10 23.5 13.5 27 18 27 L28 27 C31.3 27 34 24.3 34 21 C34 17.7 31.3 15 28 15 C27.4 15 26.8 15.1 26.3 15.3 C25.2 12.2 22.8 10 20 10Z" fill="white" opacity="0.9"/>
+            <defs>
+              <linearGradient id="logoGrad" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#667eea"/>
+                <stop offset="100%" stop-color="#764ba2"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <span class="logo-text">SkyPulse</span>
+      </div>
+
+      <!-- Search Bar -->
+      <div class="search-wrapper">
+        <div class="search-bar" id="searchBar">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input
+            type="text"
+            id="cityInput"
+            class="search-input"
+            placeholder="Search city or zip code..."
+            autocomplete="off"
+            aria-label="Search for a city"
+          />
+          <button class="search-btn" id="searchBtn" aria-label="Search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+            </svg>
+          </button>
+        </div>
+        <div class="search-suggestions" id="searchSuggestions"></div>
+      </div>
+
+      <!-- Header Actions -->
+      <div class="header-actions">
+        <button class="geo-btn" id="geoBtn" title="Use my location" aria-label="Use current location">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/>
+            <line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/>
+            <line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/>
+          </svg>
+        </button>
+        <button class="unit-toggle" id="unitToggle" aria-label="Toggle temperature unit">
+          <span class="unit-c active" id="unitC">°C</span>
+          <span class="unit-sep">/</span>
+          <span class="unit-f" id="unitF">°F</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- API Key Notice -->
+    <div class="api-notice" id="apiNotice">
+      <div class="api-notice-inner">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        <span>Enter your <strong>OpenWeatherMap API key</strong> to load real weather data.</span>
+        <div class="api-key-form">
+          <input type="text" id="apiKeyInput" value="3905e214f475bf39efe30fc3c5497f0d " placeholder="Paste API key here..." aria-label="OpenWeatherMap API key" />
+          <button id="saveApiKey">Save &amp; Connect</button>
+        </div>
+        <a href="https://openweathermap.org/api" target="_blank" rel="noopener" class="api-link">Get free API key →</a>
+      </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+      <div class="loader-wrapper">
+        <div class="cloud-loader">
+          <div class="cloud-body"></div>
+          <div class="rain-drops">
+            <span></span><span></span><span></span>
+          </div>
+        </div>
+        <p class="loading-text">Fetching weather data...</p>
+      </div>
+    </div>
+
+    <!-- Error State -->
+    <div class="error-state" id="errorState" style="display:none;">
+      <div class="error-icon">⚡</div>
+      <h3>City Not Found</h3>
+      <p id="errorMsg">Please check the city name and try again.</p>
+      <button class="retry-btn" id="retryBtn">Try Again</button>
+    </div>
+
+    <!-- Dashboard Content -->
+    <main class="dashboard" id="dashboard" style="display:none;">
+
+      <!-- Hero Current Weather -->
+      <section class="hero-weather" id="heroWeather">
+        <div class="hero-left">
+          <div class="city-info">
+            <h1 class="city-name" id="cityName">--</h1>
+            <div class="city-meta">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="pin-icon">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/>
+              </svg>
+              <span id="countryName">--</span>
+              <span class="dot">•</span>
+              <span id="localTime">--</span>
+            </div>
+          </div>
+
+          <div class="temp-display">
+            <div class="weather-icon-large" id="weatherIconLarge">
+              <canvas id="weatherCanvas" width="120" height="120"></canvas>
+            </div>
+            <div class="temp-info">
+              <div class="current-temp" id="currentTemp">--°</div>
+              <div class="feels-like">Feels like <span id="feelsLike">--°</span></div>
+              <div class="weather-desc" id="weatherDesc">--</div>
+            </div>
+          </div>
+
+          <div class="temp-range">
+            <div class="temp-high">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#ff6b6b" stroke-width="2"><polyline points="18 15 12 9 6 15"/></svg>
+              <span id="tempHigh">--°</span>
+              <label>High</label>
+            </div>
+            <div class="temp-divider"></div>
+            <div class="temp-low">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#74b9ff" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+              <span id="tempLow">--°</span>
+              <label>Low</label>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-right">
+          <!-- Quick Stats -->
+          <div class="quick-stats">
+            <div class="stat-card" id="stat-humidity">
+              <div class="stat-icon humidity-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 2.69l5.66 5.66a8 8 0 11-11.31 0z"/>
+                </svg>
+              </div>
+              <div class="stat-content">
+                <span class="stat-value" id="humidity">--%</span>
+                <span class="stat-label">Humidity</span>
+              </div>
+              <div class="stat-bar"><div class="stat-fill humidity-fill" id="humidityBar"></div></div>
+            </div>
+
+            <div class="stat-card" id="stat-wind">
+              <div class="stat-icon wind-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M9.59 4.59A2 2 0 1111 8H2m10.59 11.41A2 2 0 1014 16H2m15.73-8.27A2.5 2.5 0 1119.5 12H2"/>
+                </svg>
+              </div>
+              <div class="stat-content">
+                <span class="stat-value" id="windSpeed">-- km/h</span>
+                <span class="stat-label">Wind Speed</span>
+              </div>
+              <div class="wind-direction" id="windDirection">
+                <div class="compass" id="compass">
+                  <div class="compass-needle" id="compassNeedle"></div>
+                </div>
+                <span id="windDir">--</span>
+              </div>
+            </div>
+
+            <div class="stat-card" id="stat-pressure">
+              <div class="stat-icon pressure-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"/>
+                  <path d="M12 6v6l4 2"/>
+                </svg>
+              </div>
+              <div class="stat-content">
+                <span class="stat-value" id="pressure">-- hPa</span>
+                <span class="stat-label">Pressure</span>
+              </div>
+            </div>
+
+            <div class="stat-card" id="stat-visibility">
+              <div class="stat-icon visibility-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+                </svg>
+              </div>
+              <div class="stat-content">
+                <span class="stat-value" id="visibility">-- km</span>
+                <span class="stat-label">Visibility</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Sun & AQI Row -->
+      <section class="sun-aqi-row">
+        <!-- Sun Timeline -->
+        <div class="sun-card glass-card">
+          <h3 class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/>
+              <line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/>
+              <line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+            </svg>
+            Sun Schedule
+          </h3>
+          <div class="sun-timeline">
+            <div class="sun-event">
+              <div class="sun-symbol sunrise">🌅</div>
+              <div class="sun-time" id="sunriseTime">--:--</div>
+              <div class="sun-label">Sunrise</div>
+            </div>
+            <div class="sun-arc-wrapper">
+              <canvas id="sunArcCanvas" width="200" height="80"></canvas>
+              <div class="sun-position-dot" id="sunDot"></div>
+            </div>
+            <div class="sun-event">
+              <div class="sun-symbol sunset">🌇</div>
+              <div class="sun-time" id="sunsetTime">--:--</div>
+              <div class="sun-label">Sunset</div>
+            </div>
+          </div>
+          <div class="daylight-info">
+            <span>Day length: <strong id="dayLength">-- hrs</strong></span>
+          </div>
+        </div>
+
+        <!-- UV & Air Quality -->
+        <div class="uv-card glass-card">
+          <h3 class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 22V12M12 12L7 7M12 12L17 7"/><circle cx="12" cy="5" r="3"/>
+            </svg>
+            UV & Air Quality
+          </h3>
+          <div class="uv-display">
+            <div class="uv-meter">
+              <div class="uv-gauge">
+                <canvas id="uvGauge" width="140" height="80"></canvas>
+                <div class="uv-value-label">
+                  <span class="uv-number" id="uvIndex">--</span>
+                  <span class="uv-label-text" id="uvLabel">--</span>
+                </div>
+              </div>
+              <p class="uv-advice" id="uvAdvice">--</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Weather Alerts -->
+        <div class="comfort-card glass-card">
+          <h3 class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
+            </svg>
+            Comfort Index
+          </h3>
+          <div class="comfort-items">
+            <div class="comfort-item">
+              <span class="comfort-label">Dew Point</span>
+              <div class="comfort-bar-wrap">
+                <div class="comfort-bar"><div class="comfort-fill dew-fill" id="dewFill"></div></div>
+              </div>
+              <span class="comfort-val" id="dewPoint">--°</span>
+            </div>
+            <div class="comfort-item">
+              <span class="comfort-label">Cloud Cover</span>
+              <div class="comfort-bar-wrap">
+                <div class="comfort-bar"><div class="comfort-fill cloud-fill" id="cloudFill"></div></div>
+              </div>
+              <span class="comfort-val" id="cloudCover">--%</span>
+            </div>
+            <div class="comfort-item">
+              <span class="comfort-label">Heat Index</span>
+              <div class="comfort-bar-wrap">
+                <div class="comfort-bar"><div class="comfort-fill heat-fill" id="heatFill"></div></div>
+              </div>
+              <span class="comfort-val" id="heatIndex">--°</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Hourly Forecast -->
+      <section class="hourly-section glass-card">
+        <h3 class="card-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+          </svg>
+          24-Hour Forecast
+        </h3>
+        <div class="hourly-scroll" id="hourlyScroll">
+          <div class="hourly-track" id="hourlyTrack">
+            <!-- Hourly items injected by JS -->
+          </div>
+        </div>
+        <!-- Temp Chart -->
+        <div class="temp-chart-wrapper">
+          <canvas id="tempChart" height="80"></canvas>
+        </div>
+      </section>
+
+      <!-- 5-Day Forecast -->
+      <section class="forecast-section glass-card">
+        <h3 class="card-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/>
+            <line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+          </svg>
+          5-Day Forecast
+        </h3>
+        <div class="forecast-grid" id="forecastGrid">
+          <!-- Forecast cards injected by JS -->
+        </div>
+      </section>
+
+      <!-- Weather Map Placeholder + Extra Stats -->
+      <section class="bottom-row">
+        <div class="extra-stats glass-card">
+          <h3 class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+            </svg>
+            Atmospheric Details
+          </h3>
+          <div class="extra-grid">
+            <div class="extra-item">
+              <div class="extra-icon">🌡️</div>
+              <div class="extra-info">
+                <span class="extra-val" id="extraTemp">--</span>
+                <span class="extra-label">Temperature</span>
+              </div>
+            </div>
+            <div class="extra-item">
+              <div class="extra-icon">💧</div>
+              <div class="extra-info">
+                <span class="extra-val" id="extraHumidity">--</span>
+                <span class="extra-label">Humidity</span>
+              </div>
+            </div>
+            <div class="extra-item">
+              <div class="extra-icon">🌬️</div>
+              <div class="extra-info">
+                <span class="extra-val" id="extraWind">--</span>
+                <span class="extra-label">Wind Gust</span>
+              </div>
+            </div>
+            <div class="extra-item">
+              <div class="extra-icon">🌊</div>
+              <div class="extra-info">
+                <span class="extra-val" id="extraPressure">--</span>
+                <span class="extra-label">Sea Level</span>
+              </div>
+            </div>
+            <div class="extra-item">
+              <div class="extra-icon">☁️</div>
+              <div class="extra-info">
+                <span class="extra-val" id="extraCloud">--</span>
+                <span class="extra-label">Cloud Cover</span>
+              </div>
+            </div>
+            <div class="extra-item">
+              <div class="extra-icon">👁️</div>
+              <div class="extra-info">
+                <span class="extra-val" id="extraVis">--</span>
+                <span class="extra-label">Visibility</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Weather Tips -->
+        <div class="weather-tips glass-card">
+          <h3 class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/>
+              <line x1="12" y1="8" x2="12.01" y2="8"/>
+            </svg>
+            Weather Advisory
+          </h3>
+          <div class="tips-list" id="tipsList">
+            <div class="tip-item">
+              <span class="tip-icon">📍</span>
+              <span>Search for a city to get personalized weather tips</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <p>SkyPulse Weather Dashboard &copy; 2026 &nbsp;|&nbsp; Data from <a href="https://openweathermap.org" target="_blank" rel="noopener">OpenWeatherMap</a></p>
+    </footer>
+
+  </div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
